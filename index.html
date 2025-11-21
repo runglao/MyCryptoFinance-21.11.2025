@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyCryptoFinance</title>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <link rel="stylesheet" href="Style.css">
+
+    <link type="image/x-icon" href="https://i.ibb.co/m58shBg0/image-1.png" rel="shortcut icon">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400..900&display=swap" rel="stylesheet">
+
+    
+    
+
+
+</head>
+    <canvas id="neural-net-background"></canvas>
+<body>
+   
+
+    <div id="transactionModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h3 id="modalTitle">Транзакция в процессе...</h3>
+            <div class="loader"></div> <p id="modalMessage">Ожидаем подтверждения транзакции в MetaMask. Пожалуйста, не закрывайте окно.</p>
+            <a id="modalTxLink" href="#" target="_blank" style="display:none;">Посмотреть на Explorer</a>
+            <button id="modalCloseBtn" style="display:none;">Закрыть</button>
+        </div>
+    </div>
+
+
+
+
+    <header>
+        <h1 class="logo-title">
+            <img src="https://i.ibb.co/3yyFTMgf/image-3.png" alt="MCF Logo">
+            <span class="logo-text">MyCryptoFinance</span>
+        </h1>
+     <div class="wallet-info">
+         <div id="networkDisplay" class="info-tag hidden">Сеть: <span></span></div>
+         <div id="balanceDisplay" class="info-tag hidden">Баланс ETH: <span></span></div>
+         <button id="addSepoliaButton" onclick="addSepoliaChain()">Переключить на Sepolia</button>
+         <button id="connectButton">Подключить кошелек</button>
+
+
+    
+     </div>
+    </header>
+
+    <main>
+     <div class="app-box">
+            <h2>Минт токена MyCryptoFinance (MCF)</h2>
+            <div id="mintForm" class="hidden">
+                <div class="calculator">
+                    <button id="addTokenButton" onclick="addTokenToMetamask()" style="margin-bottom: 20px;">
+                        Добавить Токен MCF в Кошелек
+                    </button>
+                    <h4>Калькулятор: ETH в MCF</h4>
+                    <input type="number" id="ethAmount" placeholder="Введите сумму ETH" oninput="calculateMcfForEth()">
+                    <p id="mcfResult">Вы получите: 0 MCF</p>
+                </div>
+
+                <h4>Сумма для минта</h4>
+                <input type="number" id="mintAmount" placeholder="Количество MCF" min="1" required oninput="updateCost()">
+                <p id="costDisplay">Стоимость: 0 ETH</p>
+                
+                <button id="mintButton" class="button-mint" onclick="mintTokens()">Заминтить MCF</button>
+
+                <div id="transferFormBlock" class="form-block">
+                    <h3>Отправить токены MCF</h3>
+                
+                    <div class="input-group">
+                        <label for="recipientAddressInput">Адрес получателя (0x...):</label>
+                        <input type="text" id="recipientAddressInput" placeholder="Введите адрес кошелька">
+                    </div>
+                
+                    <div class="input-group">
+                        <label for="transferAmountInput">Количество MCF для отправки:</label>
+                        <input type="number" id="transferAmountInput" placeholder="Введите сумму MCF" min="0.0001" step="any">
+                    </div>
+                
+                    <button id="sendTokenButton">Отправить MCF</button>
+                    
+                    <p class="status-message" id="transferStatus">Подключите кошелек для отправки.</p>
+                </div>
+
+            </div>
+            <p id="mintStatus">Нажмите "Подключить кошелек"</p>
+     </div>
+        
+
+     <div class="app-box staking-box">
+            <h2>Стейкинг токена MyCryptoFinance (MCF)</h2>
+            <div id="stakingForm" class="hidden">
+                <p>Ваш MCF баланс: <span id="mcfBalanceDisplay">...</span> MCF</p>
+                
+
+                <div class="staking-main-block">
+                    <div id="stakingCalculator" class="calculator-block">
+                        <h3>Калькулятор доходности</h3>
+                
+
+                        <div class="input-group">
+                            <label for="stakeAmount">Сумма стейкинга (MCF):</label>
+                            <input type="number" id="stakeAmount" min="1" placeholder="Введите сумму MCF">
+                        </div>
+                
+                        <div class="input-group">
+                            <label for="stakePeriod">Период стейкинга:</label>
+                            <select id="stakePeriod">
+                                <option value="FLEX">Гибкий (10.5% APY)</option>
+                                <option value="7D">7 дней (15% APY)</option>
+                                <option value="30D">30 дней (18% APY)</option>
+                                <option value="90D">90 дней (22.5% APY)</option>
+                            </select>
+                        </div>
+                
+                        <div id="calculatorResult" class="result-display">
+                            <p>Ожидаемая прибыль за период:</p>
+                            <p class="result-value">0.00 MCF</p>
+                        </div>
+                    </div>
+                </div>
+
+
+                <h4>Новая операция стейкинга</h4>
+                <input type="number" id="stakeAmount" placeholder="Количество MCF для стейкинга" min="1">
+                <select id="stakeTier">
+                    <option value="0">Гибкий (10.5% APY)</option>
+                    <option value="1">Блокировка 7 дней (15.0% APY)</option>
+                    <option value="2">Блокировка 30 дней (18.0% APY)</option>
+                    <option value="3">Блокировка 90 дней (22.5% APY)</option>
+                </select>
+                
+                <button class="button-approve" onclick="approveStaking()">Разрешить стейкинг (Approve)</button>
+                <button class="button-stake" onclick="stakeTokens()">Застейкать</button>
+
+                
+            </div>
+            <p id="stakingStatus">Нажмите "Подключить кошелек"</p>
+     </div>
+    </main>
+
+    <div class="staking-main-block"></div>
+    <div id="newStakesContainer" class="separate-stakes-area">
+     <h3>Ваши активные стейки</h3>
+     <div id="stakesGrid" class="stakes-grid-wrapper"></div> 
+    </div>
+
+      <section id="nftMintSection">
+      <h2>Минт эксклюзивных NFT за MCF</h2>
+      <div id="nftCardsContainer">
+
+        <div class="nft-card" data-token-id="1" data-price-mcf="10000">
+            <div class="nft-image-wrapper">
+                <img src="https://olive-random-anteater-963.mypinata.cloud/ipfs/bafkreicwkh3wdpe4bec5aimnjirtp73sjfadkuwe3sikyatatguxbvfbp4" alt="NFT Art 1" class="nft-image">
+            </div>
+            <h4 class="nft-title">MyCryptoFinance Eagle</h4>
+            <p class="nft-price">Цена: <span class="price-value">10000</span> MCF</p>
+            <button class="mint-button" data-token-id="1" data-price-mcf="10000">
+                Минт за 10000 MCF
+            </button>
+        </div>
+ 
+
+        <div class="nft-card" data-token-id="2" data-price-mcf="10000">
+            <div class="nft-image-wrapper">
+                <img src="https://olive-random-anteater-963.mypinata.cloud/ipfs/bafkreiacnj5vbnw32n2legauzdmlrn5377ifl5ozixp2em6uka5syfa5qe" alt="NFT Art 2" class="nft-image">
+            </div>
+            <h4 class="nft-title">MyCryptoFinance Wolf</h4>
+            <p class="nft-price">Цена: <span class="price-value">10000</span> MCF</p>
+            <button class="mint-button" data-token-id="2" data-price-mcf="10000">
+                Минт за 10000 MCF
+            </button>
+        </div>
+
+        <div class="nft-card" data-token-id="3" data-price-mcf="10000">
+            <div class="nft-image-wrapper">
+                <img src="https://olive-random-anteater-963.mypinata.cloud/ipfs/bafkreiepkz7zfeyrb6u4u7pg7obechyrqei7l6iy7wc2fdfjm3ims6l2se" alt="NFT Art 3" class="nft-image">
+            </div>
+            <h4 class="nft-title">MyCryptoFinance Fox</h4>
+            <p class="nft-price">Цена: <span class="price-value">10000</span> MCF</p>
+            <button class="mint-button" data-token-id="3" data-price-mcf="10000">
+                Минт за 10000 MCF
+            </button>
+        </div>
+
+        <div class="nft-card" data-token-id="4" data-price-mcf="10000">
+            <div class="nft-image-wrapper">
+                <img src="https://olive-random-anteater-963.mypinata.cloud/ipfs/bafkreifnzbz6pr7wy7klmb5tknqi6mnfuh2bxdiy73t2llowdykdxu3boa" alt="NFT Art 4" class="nft-image">
+            </div>
+            <h4 class="nft-title">MyCryptoFinance Bear</h4>
+            <p class="nft-price">Цена: <span class="price-value">10000</span> MCF</p>
+            <button class="mint-button" data-token-id="4" data-price-mcf="10000">
+                Минт за 10000 MCF
+            </button>
+        </div>
+
+         <div class="nft-card" data-token-id="4" data-price-mcf="10000">
+            <div class="nft-image-wrapper">
+                <img src="https://olive-random-anteater-963.mypinata.cloud/ipfs/bafkreiaz2w5z7cjbz2ggcgfwovdhpimbipuueffemkw73wq3i7lk5uzifm" alt="NFT Art 5" class="nft-image">
+            </div>
+            <h4 class="nft-title">MyCryptoFinance Horse</h4>
+            <p class="nft-price">Цена: <span class="price-value">10000</span> MCF</p>
+            <button class="mint-button" data-token-id="5" data-price-mcf="10000">
+                Минт за 10000 MCF
+            </button>
+        </div>
+
+         <div class="nft-card" data-token-id="4" data-price-mcf="10000">
+            <div class="nft-image-wrapper">
+                <img src="https://olive-random-anteater-963.mypinata.cloud/ipfs/bafkreigkk4y57l7s4fsts5wsjjaqtoi362nmwqhassptuu4k46o3rpdvum" alt="NFT Art 6" class="nft-image">
+            </div>
+            <h4 class="nft-title">MyCryptoFinance Bull</h4>
+            <p class="nft-price">Цена: <span class="price-value">10000</span> MCF</p>
+            <button class="mint-button" data-token-id="6" data-price-mcf="10000">
+                Минт за 10000 MCF
+            </button>
+        </div>
+
+        <div class="nft-card" data-token-id="4" data-price-mcf="10000">
+            <div class="nft-image-wrapper">
+                <img src="https://olive-random-anteater-963.mypinata.cloud/ipfs/bafkreigdctqvwaosav37brqwxnglfrnie7puthgfsvvxmroybnqov4aayu" alt="NFT Art 7" class="nft-image">
+            </div>
+            <h4 class="nft-title">MyCryptoFinance Lion</h4>
+            <p class="nft-price">Цена: <span class="price-value">10000</span> MCF</p>
+            <button class="mint-button" data-token-id="7" data-price-mcf="10000">
+                Минт за 10000 MCF
+            </button>
+        </div>
+
+        
+
+         <div class="nft-card" data-token-id="4" data-price-mcf="10000">
+            <div class="nft-image-wrapper">
+                <img src="https://olive-random-anteater-963.mypinata.cloud/ipfs/bafkreiaxboy632fm55nwaeg322d2qsdadzcg6gzhfcntktpdpab6nbmzdi" alt="NFT Art 8" class="nft-image">
+            </div>
+            <h4 class="nft-title">MyCryptoFinance Owl</h4>
+            <p class="nft-price">Цена: <span class="price-value">10000</span> MCF</p>
+            <button class="mint-button" data-token-id="8" data-price-mcf="10000">
+                Минт за 10000 MCF
+            </button>
+        </div>
+
+
+        <p class="status-message" id="mintStatus"></p>
+    </div>
+    
+    </section>
+    
+    <div id="crypto-prices-block">
+        <h3>📈 Криптовалютные котировки</h3>
+        <div class="crypto-grid"> <div class="crypto-tile">
+                <span class="tile-symbol">BTC/USDT</span>
+                <span class="tile-price" id="btc-price">Загрузка...</span>
+            </div>
+            <div class="crypto-tile">
+                <span class="tile-symbol">ETH/USDT</span>
+                <span class="tile-price" id="eth-price">Загрузка...</span>
+            </div>
+            <div class="crypto-tile">
+                <span class="tile-symbol">XRP/USDT</span>
+                <span class="tile-price" id="xrp-price">Загрузка...</span>
+            </div>
+            <div class="crypto-tile">
+                <span class="tile-symbol">BNB/USDT</span>
+                <span class="tile-price" id="bnb-price">Загрузка...</span>
+            </div>
+            <div class="crypto-tile">
+                <span class="tile-symbol">SOL/USDT</span>
+                <span class="tile-price" id="sol-price">Загрузка...</span>
+            </div>
+            <div class="crypto-tile">
+                <span class="tile-symbol">TRX/USDT</span>
+                <span class="tile-price" id="trx-price">Загрузка...</span>
+            </div>
+            <div class="crypto-tile">
+                <span class="tile-symbol">ARB/USDT</span>
+                <span class="tile-price" id="arb-price">Загрузка...</span>
+            </div>
+            <div class="crypto-tile">
+                <span class="tile-symbol">SUI/USDT</span>
+                <span class="tile-price" id="sui-price">Загрузка...</span>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Контактная информация</p>
+        <div class="social-links">
+            <a href="https://x.com/MyCryptoFinance" target="_blank">Twitter</a>
+            <a href="https://youtube.com/@runglaocrypto?si=AlMNbXqpR3rWAytn" target="_blank">YouTube</a>
+            <a href="https://t.me/+bU1tw5ma8Uw1NzMy" target="_blank">Telegram</a>
+        </div>
+        <p>&copy; 2025 MyCryptoFinance</p>
+    </footer>
+
+      <script src="https://unpkg.com/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+    <!-- <script src="https://cdn.ethers.io/lib/ethers-5.2.umd.min.js"></script> -->
+
+    <script src="constants.js"></script>
+
+    <script src="wallet.js"></script>
+
+    <script src="transfer_prices.js"></script>
+
+    <script src="mcf_minting.js"></script>
+    <script src="staking.js"></script>
+    <script src="nft_minting.js"></script>
+
+    <script src="canvas.js"></script>
+    <script src="modalMint.js"></script>
+</body>
+
+</html>
+
+
+
+
+
